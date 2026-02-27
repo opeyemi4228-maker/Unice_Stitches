@@ -129,7 +129,7 @@ const Footer = () => {
           {/* Copyright */}
           <div className="mt-6 pt-6 border-t border-gray-800 text-center">
             <p className="text-sm text-gray-400">
-              © 2024 Unice Stitches. All rights reserved.
+              © 2026 Unice Stitches. All rights reserved.
             </p>
           </div>
         </div>
