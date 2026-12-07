@@ -46,7 +46,7 @@ export function AppContextProvider({ children }) {
 
   const authHeaders = useCallback(async () => {
     const token = await getToken();
-    return { headers: { Authorization: `Bearer ${token}` } };
+    return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
   }, [getToken]);
 
   const fetchProducts = useCallback(async () => {

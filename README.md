@@ -24,11 +24,13 @@ Contact email, phone, WhatsApp, studio address, social links and the announcemen
 
 `/seller` is where staff add products, edit prices and stock, manage orders and read contact / made-to-measure requests.
 
-To give someone access, open the user in the Clerk dashboard and set their **public metadata** to:
+Staff sign in at `/seller-login` with a username and password that are separate from customer (Clerk) accounts. To set or change them:
 
-```json
-{ "role": "seller" }
+```bash
+npm run seller:password -- admin
 ```
+
+This prints a new password and three values, `SELLER_USERNAME`, `SELLER_PASSWORD_HASH` and `SELLER_SESSION_SECRET`. Put them in `.env` locally and in your host's environment settings. Changing the password signs out every open Studio session. Five wrong attempts from one address lock sign-in for 15 minutes.
 
 ## Orders and payment
 

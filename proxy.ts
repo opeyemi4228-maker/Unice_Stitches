@@ -4,7 +4,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 // Old capitalised URLs that differ from the new ones only by case.
 const LEGACY_PATHS: Record<string, string> = { "/About": "/about", "/Privacy": "/privacy" };
 
-const isProtectedRoute = createRouteMatcher(["/my-orders(.*)", "/add-address(.*)", "/seller(.*)"]);
+const isProtectedRoute = createRouteMatcher(["/my-orders(.*)", "/add-address(.*)"]);
 
 export default clerkMiddleware(async (auth, req) => {
   const legacy = LEGACY_PATHS[req.nextUrl.pathname];

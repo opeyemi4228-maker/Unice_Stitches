@@ -1,9 +1,17 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { SignOutButton } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import axios from "axios";
 
 export default function SellerNavbar() {
+  const router = useRouter();
+  const signOut = async () => {
+    await axios.post("/api/seller/logout").catch(() => {});
+    router.replace("/seller-login");
+    router.refresh();
+  };
+
   return (
     <header className="flex items-center justify-between border-b border-ink/10 bg-white px-4 py-3 md:px-8">
       <div className="flex items-center gap-4">
@@ -16,9 +24,7 @@ export default function SellerNavbar() {
       </div>
       <div className="flex items-center gap-3">
         <Link href="/" className="hidden text-xs link-underline sm:inline">View store</Link>
-        <SignOutButton redirectUrl="/">
-          <button type="button" className="btn-dark px-5 py-2">Sign out</button>
-        </SignOutButton>
+        <button type="button" onClick={signOut} className="btn-dark px-5 py-2">Sign out</button>
       </div>
     </header>
   );

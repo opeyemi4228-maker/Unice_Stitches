@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "start:node": "node server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "seller:password": "node scripts/set-seller-password.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.2",
