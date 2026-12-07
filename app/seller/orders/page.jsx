@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useAppContext } from "@/context/AppContext";
@@ -13,20 +13,13 @@ export default function SellerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("Open");
 
-  const load = useCallback(async () => {
-    try {
-      const { data } = await axios.get("/api/order/seller", await authHeaders());
-      setOrders(data.orders);
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Couldn't load orders.");
-    } finally {
-      setLoading(false);
-    }
-  }, [authHeaders]);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    authHeaders()
+      .then((headers) => axios.get("/api/order/seller", headers))
+      .then(({ data }) => setOrders(data.orders))
+      .catch((error) => toast.error(error.response?.data?.message || "Couldn't load orders."))
+      .finally(() => setLoading(false));
+  }, [authHeaders]);
 
   const update = async (id, body) => {
     try {

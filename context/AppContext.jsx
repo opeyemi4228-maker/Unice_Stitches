@@ -61,38 +61,39 @@ export function AppContextProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    axios
+      .get("/api/product/list")
+      .then(({ data }) => data.success && setProducts(data.products))
+      .catch(() => toast.error("We couldn't load the collection. Please refresh."))
+      .finally(() => setProductsLoading(false));
+  }, []);
 
   // Load the bag: from this device for guests, merged with the account once signed in.
   useEffect(() => {
     if (!isLoaded) return;
+    if (user && syncedUser.current === user.id) return;
+    syncedUser.current = user ? user.id : null;
+
     const local = readLocalCart();
-
-    if (!user) {
-      syncedUser.current = null;
-      setCartItems(local);
-      setCartReady(true);
-      return;
-    }
-    if (syncedUser.current === user.id) return;
-    syncedUser.current = user.id;
-
-    (async () => {
+    const loadBag = async () => {
+      if (!user) return local;
       try {
         const { data } = await axios.get("/api/user/data", await authHeaders());
         const merged = mergeCarts(data.success ? data.user.cartItems || {} : {}, local);
-        setCartItems(merged);
         localStorage.removeItem(STORAGE_KEY);
         if (Object.keys(local).length) {
           await axios.post("/api/cart", { cartItems: merged }, await authHeaders());
         }
+        return merged;
       } catch {
-        setCartItems(local);
-      } finally {
-        setCartReady(true);
+        return local;
       }
-    })();
+    };
+
+    loadBag().then((bag) => {
+      setCartItems(bag);
+      setCartReady(true);
+    });
   }, [isLoaded, user, authHeaders]);
 
   const persistCart = useCallback(

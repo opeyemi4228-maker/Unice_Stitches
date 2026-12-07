@@ -35,6 +35,12 @@ export default function Navbar() {
   const pathname = usePathname();
   const { cartCount, isSeller, setBagOpen } = useAppContext();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Close the menu whenever the page changes.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
   const [scrolled, setScrolled] = useState(false);
 
   const overHero = pathname === "/";
@@ -47,8 +53,6 @@ export default function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [overHero]);
-
-  useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";

@@ -2,7 +2,7 @@
 
 Online store for Unice Stitches: tailored African fashion for women, men and children, with ready-to-wear shopping and made-to-measure requests.
 
-Built with Next.js 15 (App Router), Clerk (accounts), MongoDB (data), Cloudinary (product photos) and Inngest (Clerk user sync).
+Built with Next.js 16 (App Router), Clerk (accounts), MongoDB (data), Cloudinary (product photos) and Inngest (Clerk user sync).
 
 ## Getting started
 
