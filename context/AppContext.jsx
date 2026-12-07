@@ -1,131 +1,194 @@
-'use client'
-import { productsDummyData, userDummyData } from "@/assets/assets";
+"use client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
+import toast from "react-hot-toast";
+import { cartKey, parseCartKey } from "@/lib/format";
 
-export const AppContext = createContext();
+const AppContext = createContext(null);
+export const useAppContext = () => useContext(AppContext);
 
-export const useAppContext = () => {
-    return useContext(AppContext)
+const STORAGE_KEY = "us_bag_v1";
+const MAX_QTY = 20;
+
+function readLocalCart() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
-export const AppContextProvider = (props) => {
-    const currency = process.env.NEXT_PUBLIC_CURRENCY
-    const router = useRouter()
+function mergeCarts(a, b) {
+  const merged = { ...a };
+  for (const [key, qty] of Object.entries(b)) {
+    merged[key] = Math.min((merged[key] || 0) + qty, MAX_QTY);
+  }
+  return merged;
+}
 
-    const { user } = useUser()
-    const { getToken } = useAuth()
+export function AppContextProvider({ children }) {
+  const router = useRouter();
+  const { user, isLoaded } = useUser();
+  const { getToken } = useAuth();
 
-    const [products, setProducts] = useState([])
-    const [userData, setUserData] = useState(null)
-    const [isSeller, setIsSeller] = useState(false)
-    const [cartItems, setCartItems] = useState({})
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [cartItems, setCartItems] = useState({});
+  const [cartReady, setCartReady] = useState(false);
+  const [bagOpen, setBagOpen] = useState(false);
+  const syncTimer = useRef(null);
+  const syncedUser = useRef(null);
 
-    const fetchProductData = async () => {
-        setProducts(productsDummyData)
+  const isSeller = user?.publicMetadata?.role === "seller";
+
+  const authHeaders = useCallback(async () => {
+    const token = await getToken();
+    return { headers: { Authorization: `Bearer ${token}` } };
+  }, [getToken]);
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      const { data } = await axios.get("/api/product/list");
+      if (data.success) setProducts(data.products);
+    } catch {
+      toast.error("We couldn't load the collection. Please refresh.");
+    } finally {
+      setProductsLoading(false);
     }
+  }, []);
 
-    const fetchUserData = async () => {
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  // Load the bag: from this device for guests, merged with the account once signed in.
+  useEffect(() => {
+    if (!isLoaded) return;
+    const local = readLocalCart();
+
+    if (!user) {
+      syncedUser.current = null;
+      setCartItems(local);
+      setCartReady(true);
+      return;
+    }
+    if (syncedUser.current === user.id) return;
+    syncedUser.current = user.id;
+
+    (async () => {
+      try {
+        const { data } = await axios.get("/api/user/data", await authHeaders());
+        const merged = mergeCarts(data.success ? data.user.cartItems || {} : {}, local);
+        setCartItems(merged);
+        localStorage.removeItem(STORAGE_KEY);
+        if (Object.keys(local).length) {
+          await axios.post("/api/cart", { cartItems: merged }, await authHeaders());
+        }
+      } catch {
+        setCartItems(local);
+      } finally {
+        setCartReady(true);
+      }
+    })();
+  }, [isLoaded, user, authHeaders]);
+
+  const persistCart = useCallback(
+    (next) => {
+      if (!user) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return;
+      }
+      clearTimeout(syncTimer.current);
+      syncTimer.current = setTimeout(async () => {
         try {
-            if (user && user.publicMetadata.role === 'seller') {
-                setIsSeller(true)
-            } else {
-                setIsSeller(false)
-            }
-
-            if (!user) return;
-
-            const token = await getToken()
-
-            const { data } = await axios.get('/api/inngest/user/data', {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            })
-
-            if (data.success) {
-                setUserData(data.user)
-                setCartItems(data.user.cartItems || {})
-            } else {
-                if (typeof window !== "undefined" && window.toast) {
-                    window.toast.error(data.message)
-                }
-            }
-
-        } catch (error) {
-            if (typeof window !== "undefined" && window.toast) {
-                window.toast.error(error.message)
-            }
+          await axios.post("/api/cart", { cartItems: next }, await authHeaders());
+        } catch {
+          toast.error("Your bag couldn't be saved to your account.");
         }
-    }
+      }, 400);
+    },
+    [user, authHeaders]
+  );
 
-    const addToCart = async (itemId) => {
-        let cartData = { ...cartItems };
-        if (cartData[itemId]) {
-            cartData[itemId] += 1;
-        } else {
-            cartData[itemId] = 1;
-        }
-        setCartItems(cartData);
-    }
+  const updateCart = useCallback(
+    (updater) => {
+      setCartItems((prev) => {
+        const next = updater({ ...prev });
+        persistCart(next);
+        return next;
+      });
+    },
+    [persistCart]
+  );
 
-    const updateCartQuantity = async (itemId, quantity) => {
-        let cartData = { ...cartItems };
-        if (quantity === 0) {
-            delete cartData[itemId];
-        } else {
-            cartData[itemId] = quantity;
-        }
-        setCartItems(cartData)
-    }
+  const addToCart = useCallback(
+    (productId, size = "", quantity = 1) => {
+      const key = cartKey(productId, size);
+      updateCart((cart) => {
+        cart[key] = Math.min((cart[key] || 0) + quantity, MAX_QTY);
+        return cart;
+      });
+    },
+    [updateCart]
+  );
 
-    const getCartCount = () => {
-        let totalCount = 0;
-        for (const items in cartItems) {
-            if (cartItems[items] > 0) {
-                totalCount += cartItems[items];
-            }
-        }
-        return totalCount;
-    }
+  const updateCartQuantity = useCallback(
+    (key, quantity) => {
+      updateCart((cart) => {
+        const n = Math.floor(Number(quantity));
+        if (!n || n <= 0) delete cart[key];
+        else cart[key] = Math.min(n, MAX_QTY);
+        return cart;
+      });
+    },
+    [updateCart]
+  );
 
-    const getCartAmount = () => {
-        let totalAmount = 0;
-        for (const items in cartItems) {
-            let itemInfo = products.find((product) => product._id === items);
-            if (itemInfo && cartItems[items] > 0) {
-                totalAmount += itemInfo.offerPrice * cartItems[items];
-            }
-        }
-        return Math.floor(totalAmount * 100) / 100;
-    }
+  const clearCart = useCallback(() => {
+    clearTimeout(syncTimer.current);
+    setCartItems({});
+    localStorage.removeItem(STORAGE_KEY);
+  }, []);
 
-    useEffect(() => {
-        fetchProductData()
-    }, [])
+  // Bag lines joined with product data; lines for products that no longer exist are skipped.
+  const cartLines = useMemo(() => {
+    const byId = new Map(products.map((p) => [p._id, p]));
+    return Object.entries(cartItems)
+      .map(([key, quantity]) => {
+        const { productId, size } = parseCartKey(key);
+        const product = byId.get(productId);
+        return product && quantity > 0 ? { key, product, size, quantity } : null;
+      })
+      .filter(Boolean);
+  }, [cartItems, products]);
 
-    useEffect(() => {
-        if (user) {
-            fetchUserData()
-        }
-    }, [user])
+  const cartCount = cartLines.reduce((sum, l) => sum + l.quantity, 0);
+  const cartAmount =
+    Math.round(cartLines.reduce((sum, l) => sum + l.product.offerPrice * l.quantity, 0) * 100) / 100;
 
-    const value = {
-        currency, router,
-        isSeller, setIsSeller,
-        userData, fetchUserData,
-        products, fetchProductData,
-        cartItems, setCartItems,
-        addToCart, updateCartQuantity,
-        getCartCount, getCartAmount,
-        user, getToken,
-    }
+  const value = {
+    router,
+    user,
+    isSeller,
+    getToken,
+    authHeaders,
+    products,
+    productsLoading,
+    fetchProducts,
+    cartItems,
+    cartReady,
+    cartLines,
+    cartCount,
+    cartAmount,
+    addToCart,
+    updateCartQuantity,
+    clearCart,
+    bagOpen,
+    setBagOpen,
+  };
 
-    return (
-        <AppContext.Provider value={value}>
-            {props.children}
-        </AppContext.Provider>
-    )
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

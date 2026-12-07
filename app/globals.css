@@ -2,18 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
+@layer base {
+  html {
     scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-ivory text-ink antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-gold;
+  }
 }
 
-@layer base {
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
   }
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-label text-stone;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 text-xs font-semibold uppercase tracking-label transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-dark {
+    @apply btn bg-ink text-ivory hover:bg-gold-dark;
+  }
+  .btn-light {
+    @apply btn bg-ivory text-ink hover:bg-ink hover:text-ivory;
+  }
+  .btn-outline {
+    @apply btn border border-ink text-ink hover:bg-ink hover:text-ivory;
+  }
+  .field {
+    @apply w-full border border-ink/20 bg-white px-4 py-3 text-sm text-ink placeholder:text-stone/70 transition-colors focus:border-ink focus:outline-none;
+  }
+  .label {
+    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-label text-ink/70;
+  }
+  .link-underline {
+    @apply underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink;
+  }
+}
 
-::-webkit-scrollbar {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,17 +1,14 @@
-const { createServer } = require('http')
-const { parse } = require('url')
-const next = require('next')
+// Production server for hosts that run a Node entry file (e.g. cPanel).
+// Elsewhere, `npm run build && npm start` is all you need.
+const { createServer } = require("http");
+const next = require("next");
 
-const dev = false
-const app = next({ dev })
-const handle = app.getRequestHandler()
+const port = Number(process.env.PORT) || 3000;
+const app = next({ dev: false });
+const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
-  createServer((req, res) => {
-    const parsedUrl = parse(req.url, true)
-    handle(req, res, parsedUrl)
-  }).listen(process.env.PORT || 3000, (err) => {
-    if (err) throw err
-    console.log('> Ready on http://localhost:3000')
-  })
-})
+  createServer((req, res) => handle(req, res)).listen(port, () => {
+    console.log(`Unice Stitches running on port ${port}`);
+  });
+});

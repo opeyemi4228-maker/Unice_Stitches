@@ -1,18 +1,25 @@
-import React from 'react'
-import { assets } from '../../assets/assets'
-import Image from 'next/image'
-import { useAppContext } from '@/context/AppContext'
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { SignOutButton } from "@clerk/nextjs";
 
-const Navbar = () => {
-
-  const { router } = useAppContext()
-
+export default function SellerNavbar() {
   return (
-    <div className='flex items-center px-4 md:px-8 py-3 justify-between border-b'>
-      <Image onClick={()=>router.push('/')} className='w-28 lg:w-32 cursor-pointer' src={assets.logo} alt="" />
-      <button className='bg-gray-600 text-white px-5 py-2 sm:px-7 sm:py-2 rounded-full text-xs sm:text-sm'>Logout</button>
-    </div>
-  )
+    <header className="flex items-center justify-between border-b border-ink/10 bg-white px-4 py-3 md:px-8">
+      <div className="flex items-center gap-4">
+        <Link href="/" aria-label="Back to store">
+          <Image src="/images/brand/logo.png" alt="Unice Stitches" width={444} height={200} className="h-9 w-auto" />
+        </Link>
+        <span className="hidden border-l border-ink/15 pl-4 text-[11px] font-semibold uppercase tracking-label text-stone sm:block">
+          Studio
+        </span>
+      </div>
+      <div className="flex items-center gap-3">
+        <Link href="/" className="hidden text-xs link-underline sm:inline">View store</Link>
+        <SignOutButton redirectUrl="/">
+          <button type="button" className="btn-dark px-5 py-2">Sign out</button>
+        </SignOutButton>
+      </div>
+    </header>
+  );
 }
-
-export default Navbar

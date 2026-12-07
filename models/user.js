@@ -3,10 +3,10 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema(
   {
     _id: { type: String, required: true },
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
-    imageUrl: { type: String, required: true },
-    cartItems: { type: Array, required: true, default: [] },
+    name: { type: String, default: "" },
+    email: { type: String, default: "" },
+    imageUrl: { type: String, default: "" },
+    cartItems: { type: Object, default: {} },
   },
   { minimize: false, timestamps: true }
 );

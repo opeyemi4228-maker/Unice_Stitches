@@ -1,11 +1,8 @@
-import React from 'react'
-
-const Loading = () => {
-    return (
-        <div className="flex justify-center items-center h-[70vh]">
-            <div className="animate-spin rounded-full h-20 w-20 border-4 border-t-orange-300 border-gray-200"></div>
-        </div>
-    )
+export default function Loading({ label = "Loading" }) {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center" role="status">
+      <span className="h-8 w-8 animate-spin rounded-full border border-ink/15 border-t-ink" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
 }
-
-export default Loading

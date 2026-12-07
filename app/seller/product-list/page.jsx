@@ -1,81 +1,140 @@
-'use client'
-import React, { useEffect, useState } from "react";
-import { assets, productsDummyData } from "@/assets/assets";
+"use client";
+import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import axios from "axios";
+import toast from "react-hot-toast";
+import { ExternalLink, Trash2 } from "lucide-react";
 import { useAppContext } from "@/context/AppContext";
-import Footer from "@/components/seller/Footer";
+import { formatPrice } from "@/lib/format";
 import Loading from "@/components/Loading";
 
-const ProductList = () => {
-
-  const { router } = useAppContext()
-
-  const [products, setProducts] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  const fetchSellerProduct = async () => {
-    setProducts(productsDummyData)
-    setLoading(false)
-  }
-
-  useEffect(() => {
-    fetchSellerProduct();
-  }, [])
+function PriceEditor({ product, onSave }) {
+  const [price, setPrice] = useState(product.price);
+  const [offerPrice, setOfferPrice] = useState(product.offerPrice);
+  const dirty = Number(price) !== product.price || Number(offerPrice) !== product.offerPrice;
 
   return (
-    <div className="flex-1 min-h-screen flex flex-col justify-between">
-      {loading ? <Loading /> : <div className="w-full md:p-10 p-4">
-        <h2 className="pb-4 text-lg font-medium">All Product</h2>
-        <div className="flex flex-col items-center max-w-4xl w-full overflow-hidden rounded-md bg-white border border-gray-500/20">
-          <table className=" table-fixed w-full overflow-hidden">
-            <thead className="text-gray-900 text-sm text-left">
-              <tr>
-                <th className="w-2/3 md:w-2/5 px-4 py-3 font-medium truncate">Product</th>
-                <th className="px-4 py-3 font-medium truncate max-sm:hidden">Category</th>
-                <th className="px-4 py-3 font-medium truncate">
-                  Price
-                </th>
-                <th className="px-4 py-3 font-medium truncate max-sm:hidden">Action</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm text-gray-500">
-              {products.map((product, index) => (
-                <tr key={index} className="border-t border-gray-500/20">
-                  <td className="md:px-4 pl-2 md:pl-4 py-3 flex items-center space-x-3 truncate">
-                    <div className="bg-gray-500/10 rounded p-2">
-                      <Image
-                        src={product.image[0]}
-                        alt="product Image"
-                        className="w-16"
-                        width={1280}
-                        height={720}
-                      />
-                    </div>
-                    <span className="truncate w-full">
-                      {product.name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 max-sm:hidden">{product.category}</td>
-                  <td className="px-4 py-3">${product.offerPrice}</td>
-                  <td className="px-4 py-3 max-sm:hidden">
-                    <button onClick={() => router.push(`/product/${product._id}`)} className="flex items-center gap-1 px-1.5 md:px-3.5 py-2 bg-orange-600 text-white rounded-md">
-                      <span className="hidden md:block">Visit</span>
-                      <Image
-                        className="h-3.5"
-                        src={assets.redirect_icon}
-                        alt="redirect_icon"
-                      />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>}
-      <Footer />
+    <div className="flex items-center gap-2">
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        aria-label="Price"
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        className="field w-24 px-2 py-1.5"
+      />
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        aria-label="Sale price"
+        value={offerPrice}
+        onChange={(e) => setOfferPrice(e.target.value)}
+        className="field w-24 px-2 py-1.5"
+      />
+      {dirty && (
+        <button type="button" onClick={() => onSave({ price: Number(price), offerPrice: Number(offerPrice) })} className="text-xs font-semibold underline">
+          Save
+        </button>
+      )}
     </div>
   );
-};
+}
 
-export default ProductList;
+export default function ProductListPage() {
+  const { products, productsLoading, fetchProducts, authHeaders } = useAppContext();
+  const [busy, setBusy] = useState(null);
+
+  const update = async (id, body) => {
+    setBusy(id);
+    try {
+      await axios.patch(`/api/product/${id}`, body, await authHeaders());
+      await fetchProducts();
+      toast.success("Saved.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Couldn't save.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async (product) => {
+    if (!window.confirm(`Remove "${product.name}" from the store? This cannot be undone.`)) return;
+    setBusy(product._id);
+    try {
+      await axios.delete(`/api/product/${product._id}`, await authHeaders());
+      await fetchProducts();
+      toast.success("Product removed.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Couldn't remove.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (productsLoading) return <Loading />;
+
+  return (
+    <div>
+      <div className="mb-6 flex items-end justify-between">
+        <h1 className="text-4xl">Products</h1>
+        <p className="text-sm text-stone">{products.length} total</p>
+      </div>
+      <div className="overflow-x-auto bg-white">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-ink/10 text-[11px] uppercase tracking-label text-stone">
+            <tr>
+              <th className="px-4 py-3 font-medium">Product</th>
+              <th className="px-4 py-3 font-medium">Category</th>
+              <th className="px-4 py-3 font-medium">Price / sale price</th>
+              <th className="px-4 py-3 font-medium">In stock</th>
+              <th className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((p) => (
+              <tr key={p._id} className={`border-b border-ink/5 ${busy === p._id ? "opacity-50" : ""}`}>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="relative block aspect-[4/5] w-12 shrink-0 bg-sand">
+                      <Image src={p.image[0]} alt="" fill sizes="48px" className="object-cover object-top" />
+                    </span>
+                    <span>
+                      <span className="font-medium">{p.name}</span>
+                      <span className="block text-xs text-stone">Selling at {formatPrice(p.offerPrice)}</span>
+                    </span>
+                  </div>
+                </td>
+                <td className="px-4 py-3">{p.category}</td>
+                <td className="px-4 py-3">
+                  <PriceEditor key={`${p.price}-${p.offerPrice}`} product={p} onSave={(body) => update(p._id, body)} />
+                </td>
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={p.inStock}
+                    onChange={(e) => update(p._id, { inStock: e.target.checked })}
+                    aria-label={`${p.name} in stock`}
+                    className="h-4 w-4 accent-ink"
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-end gap-3">
+                    <Link href={`/product/${p._id}`} target="_blank" aria-label={`View ${p.name}`} className="text-stone hover:text-ink">
+                      <ExternalLink size={16} />
+                    </Link>
+                    <button type="button" onClick={() => remove(p)} aria-label={`Remove ${p.name}`} className="text-stone hover:text-red-700">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

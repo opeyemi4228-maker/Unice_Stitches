@@ -1,45 +1,35 @@
-import React from 'react';
-import Link from 'next/link';
-import { assets } from '../../assets/assets';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Inbox, List, Package, PlusSquare } from "lucide-react";
 
-const SideBar = () => {
-    const pathname = usePathname()
-    const menuItems = [
-        { name: 'Add Product', path: '/seller', icon: assets.add_icon },
-        { name: 'Product List', path: '/seller/product-list', icon: assets.product_list_icon },
-        { name: 'Orders', path: '/seller/orders', icon: assets.order_icon },
-    ];
+const ITEMS = [
+  { name: "Add product", path: "/seller", icon: PlusSquare },
+  { name: "Products", path: "/seller/product-list", icon: List },
+  { name: "Orders", path: "/seller/orders", icon: Package },
+  { name: "Requests", path: "/seller/requests", icon: Inbox },
+];
 
-    return (
-        <div className='md:w-64 w-16 border-r min-h-screen text-base border-gray-300 py-2 flex flex-col'>
-            {menuItems.map((item) => {
-
-                const isActive = pathname === item.path;
-
-                return (
-                    <Link href={item.path} key={item.name} passHref>
-                        <div
-                            className={
-                                `flex items-center py-3 px-4 gap-3 ${isActive
-                                    ? "border-r-4 md:border-r-[6px] bg-orange-600/10 border-orange-500/90"
-                                    : "hover:bg-gray-100/90 border-white"
-                                }`
-                            }
-                        >
-                            <Image
-                                src={item.icon}
-                                alt={`${item.name.toLowerCase()}_icon`}
-                                className="w-7 h-7"
-                            />
-                            <p className='md:block hidden text-center'>{item.name}</p>
-                        </div>
-                    </Link>
-                );
-            })}
-        </div>
-    );
-};
-
-export default SideBar;
+export default function SellerSidebar() {
+  const pathname = usePathname();
+  return (
+    <nav className="w-16 shrink-0 border-r border-ink/10 bg-white py-2 md:w-60" aria-label="Studio">
+      {ITEMS.map(({ name, path, icon: Icon }) => {
+        const active = pathname === path;
+        return (
+          <Link
+            key={path}
+            href={path}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 px-5 py-3 text-sm transition-colors ${
+              active ? "border-r-2 border-ink bg-sand font-medium" : "text-ink/70 hover:bg-ivory"
+            }`}
+          >
+            <Icon size={18} strokeWidth={1.5} />
+            <span className="hidden md:block">{name}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

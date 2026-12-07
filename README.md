@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Unice Stitches
 
-## Getting Started
+Online store for Unice Stitches: tailored African fashion for women, men and children, with ready-to-wear shopping and made-to-measure requests.
 
-First, run the development server:
+Built with Next.js 15 (App Router), Clerk (accounts), MongoDB (data), Cloudinary (product photos) and Inngest (Clerk user sync).
+
+## Getting started
 
 ```bash
+cp .env.example .env   # then fill in the keys
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+On first start with an empty database, the house collection in `lib/catalog.js` is written to MongoDB. After that, products are managed from the Studio.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Brand details
 
-## Learn More
+Contact email, phone, WhatsApp, studio address, social links and the announcement bar messages live in `config/site.js`. Any value left empty is hidden on the site.
 
-To learn more about Next.js, take a look at the following resources:
+## The Studio (staff area)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`/seller` is where staff add products, edit prices and stock, manage orders and read contact / made-to-measure requests.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To give someone access, open the user in the Clerk dashboard and set their **public metadata** to:
 
-## Deploy on Vercel
+```json
+{ "role": "seller" }
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Orders and payment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Checkout requires an account. Orders are placed as **pay on delivery**: the team confirms each order by phone, then moves it through Order Placed, Confirmed, In Production, Shipped and Delivered in the Studio. Customers can follow progress at `/my-orders` or `/track-order` (order number + email).
+
+## Clerk user sync
+
+Point a Clerk webhook (user.created / updated / deleted) at Inngest and serve `/api/inngest`. If the webhook is not set up, customer records are created automatically the first time they sign in.
+
+## Deploying
+
+```bash
+npm run build
+npm start            # or: npm run start:node  (for hosts that need a server.js entry)
+```
+
+Set `NEXT_PUBLIC_SITE_URL` to the live domain so links, the sitemap and social previews are correct.
